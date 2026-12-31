@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<title>Nena</title>
+<meta name="claude:search" content="Nena is a phone app that turns Tanzanian sign language into spoken Swahili, and spoken or typed Swahili into signs made by a drawn figure. A person signs in front of the camera, reads or hears the word, looks up 60 signs in a dictionary, and tests how well the app recognises them. Blue and green, in Swahili with an English switch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ishara kuwa sauti ya Kiswahili, na Kiswahili kuwa ishara.">
+<meta name="theme-color" content="#0a86c2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-mask-512.png">
+<style>
+@font-face{font-family:Montserrat;font-weight:600;font-display:swap;src:url(fonts/montserrat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:800;font-display:swap;src:url(fonts/montserrat-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071b27);--soft:light-dark(#e9f6fb,#0e2a3a);--ink:light-dark(#0b2a3a,#eaf6fb);--mute:light-dark(#48697a,#a3c3d1);--line:light-dark(#c9e2ec,#1f4457);--act:light-dark(#0876ab,#5cc8f2);--on:light-dark(#ffffff,#04222f);--good:light-dark(#0b7a43,#5fe39a);--bad:light-dark(#b3261e,#ff9a8f);--stage:#e9f6fb;--head:"Montserrat",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+h1,h2,h3,p{margin:0}h1,h2,h3,.big{font-family:var(--head);font-weight:800;line-height:1.12;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.main{background:var(--act);color:var(--on);border-radius:14px;padding:12px 22px;font-weight:700;font-size:17px;min-height:52px}
+.line{border:2px solid var(--line);border-radius:14px;padding:8px 16px;font-weight:600;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mute{color:var(--mute)}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(100deg,#0a86c2,#0d9a9a 60%,#138a55);color:#fff;padding:8px 16px;display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:10px}header b{font:800 24px/1 var(--head)}header span{flex:1}
+header button{color:#fff;border-radius:12px;min-width:44px;font-weight:700;padding:0 10px}header button:hover{background:#ffffff26}header svg{width:24px;height:24px;display:block;margin:auto}
+main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:16px 16px 28px}
+.view{display:grid;gap:16px}
+.stage{position:relative;background:var(--stage);border-radius:22px;overflow:hidden;aspect-ratio:7/6;width:100%;max-height:58vh}
+.stage canvas,.stage video{position:absolute;inset:0;width:100%;height:100%;display:block}.stage video,.stage .over{object-fit:cover}
+.flip{transform:scaleX(-1)}
+.state{position:absolute;left:12px;top:12px;background:#04222fd9;color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px)}
+.state i{width:11px;height:11px;border-radius:50%;background:#8fb3c2;flex:none}.state.go i{background:#5fe39a}.state.see i{background:#ffd166;animation:pulse .7s infinite alternate}.state.err i{background:#ff8a7c}
+@keyframes pulse{to{transform:scale(1.5)}}
+.start{display:grid;gap:12px}.start h1{font-size:clamp(26px,7vw,40px)}.start p{max-width:44ch}.start .main{min-height:58px;font-size:19px}
+.bar{width:100%;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--act);transition:width .2s}
+@media(min-width:860px){#v-sign,#v-voice,#v-test,#v-teach{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.stage{max-height:70vh}#v-dict{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
+.load{display:grid;gap:8px}
+</style>
+<header>
+  <img src="img/icon-192.png" alt="" width="40" height="40"><b>Nena</b><span></span>
+  <button id="lang" aria-label="Language">EN</button>
+  <button id="gear" data-l="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
+</header>
+<main>
+
+<style>
+.answer{border-radius:18px;background:var(--soft);padding:16px;display:grid;gap:12px}
+.answer .big{font-size:clamp(34px,10vw,52px)}
+.picks{display:grid;gap:8px}.picks button{border-radius:14px;background:var(--bg);border:2px solid var(--act);font:800 20px/1.1 var(--head);padding:12px 16px;text-align:start}
+.sent{display:grid;gap:10px}.sent .text{font:600 22px/1.3 var(--head);min-height:1.3em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border-radius:999px;background:var(--soft);padding:7px 14px;font-weight:600}
+</style>
+<section class="view" id="v-sign">
+  <div class="stage" id="camBox">
+    <canvas id="hello" aria-hidden="true"></canvas>
+    <video id="cam" class="flip" playsinline muted hidden></video><canvas id="over" class="over flip" hidden aria-hidden="true"></canvas>
+    <div class="state" id="state" role="status" hidden><i></i><span></span></div>
+  </div>
+  <div style="display:grid;gap:16px">
+    <div class="start" id="camStart"><h1 data-t="s1Title">Onesha ishara, simu itasema</h1><p data-t="s1Body">Simamisha simu. Simama hatua moja nyuma, kichwa hadi kiuno kionekane.</p>
+      <button class="main" id="camOn" data-t="camOn">Washa kamera</button>
+      <div id="load" class="load" hidden><span id="loadText"></span><div class="bar"><i id="loadBar"></i></div></div></div>
+    <div class="answer" id="answer" aria-live="assertive" hidden></div>
+    <div class="sent"><h2 style="font-size:20px" data-t="sentence">Sentensi</h2><div class="text" id="sentText"></div><div class="chips" id="sentChips"></div><canvas class="mouth" id="sentMouth" aria-hidden="true" hidden></canvas>
+      <div class="row"><button class="main" id="say" data-t="say">Sema</button><button class="line" id="undo" data-t="undo">Futa la mwisho</button><button class="line" id="clear" data-t="clear">Futa yote</button><button class="line" id="camOff" data-t="camOff" hidden>Zima kamera</button></div></div>
+  </div>
+</section>
+
+<style>
+.ask{display:flex;gap:8px}.ask input{flex:1;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg);min-height:52px}
+.mic{width:64px;height:64px;border-radius:50%;background:var(--act);color:var(--on);flex:none}.mic svg{width:30px;height:30px;display:block;margin:auto}.mic.on{background:var(--bad);animation:pulse2 .8s infinite alternate}@keyframes pulse2{to{box-shadow:0 0 0 10px color-mix(in srgb,var(--bad) 30%,transparent)}}
+.words{display:flex;flex-wrap:wrap;gap:6px 10px;font:600 23px/1.35 var(--head);min-height:1.4em}.words span{padding:1px 8px;border-radius:10px}.words .now{background:var(--act);color:var(--on)}.words .none{color:var(--bad);text-decoration:underline dotted 2px;text-underline-offset:5px}.words .little{color:var(--mute);font-weight:600;font-size:18px;align-self:center}.words .neg{outline:3px solid var(--bad)}
+.mouth{display:block;width:170px;height:118px;margin:0 auto;font-family:var(--head)}.no{position:absolute;left:12px;bottom:56px;background:#b3261e;color:#fff;border-radius:14px;padding:8px 16px;font:800 22px/1.1 var(--head)}
+.cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:800 clamp(24px,7vw,34px)/1.1 var(--head);color:#0b2a3a;text-shadow:0 0 6px #fff,0 0 6px #fff,0 0 10px #fff}
+.warn{border-inline-start:0;background:color-mix(in srgb,var(--bad) 12%,var(--bg));color:var(--ink);border-radius:14px;padding:10px 14px}
+</style>
+<section class="view" id="v-voice" hidden>
+  <div class="stage"><canvas id="fig" role="img" aria-label="Nena"></canvas><div class="no" id="no" hidden></div><div class="cap" id="cap" aria-hidden="true"></div></div>
+  <div style="display:grid;gap:14px">
+    <h1 style="font-size:clamp(22px,5.6vw,30px)" data-t="s2Title">Ongea au andika. Nena ataonesha ishara.</h1>
+    <div class="row" style="flex-wrap:nowrap"><button class="mic" id="mic" data-l="speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><span id="micText" class="mute" role="status" data-t="micTip">Bonyeza, kisha ongea Kiswahili.</span></div>
+    <form class="ask" id="ask"><label class="vh" for="q" data-t="write">Andika sentensi</label><input id="q" autocomplete="off" enterkeyhint="go" maxlength="200"><button class="main" data-t="show">Onesha</button></form>
+    <div class="words" id="words" aria-live="polite"></div>
+    <p class="warn" id="miss" hidden></p>
+    <div class="row"><button class="line" id="again" data-t="repeat" disabled>Rudia</button><button class="line" id="slow" aria-pressed="false" data-t="slow">Polepole</button><button class="line" id="loud" aria-pressed="true" data-t="loud">Toa sauti</button></div>
+    <div class="chips" id="tryChips"></div>
+  </div>
+</section>
+
+<style>
+.find{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg);width:100%;min-height:52px}
+#v-dict .stage{position:sticky;top:0;z-index:2;max-height:36vh;box-shadow:0 0 0 16px var(--bg)}@media(min-width:860px){#v-dict .stage{top:16px;max-height:70vh}}
+.group h3{font-size:18px;margin:14px 0 8px}.group div{display:flex;flex-wrap:wrap;gap:8px}.group button{border-radius:12px;background:var(--soft);padding:8px 14px;font-weight:600}.group button[aria-pressed=true]{background:var(--act);color:var(--on)}
+</style>
+<section class="view" id="v-dict" hidden>
+  <div class="stage"><canvas id="fig2" role="img" aria-label="Nena"></canvas><div class="cap" id="cap2"></div></div>
+  <div><h1 style="font-size:clamp(22px,5.6vw,30px);margin-bottom:12px" data-t="dictTitle">Ishara 60 za Nena</h1><label class="vh" for="find" data-t="search">Tafuta neno</label><input class="find" id="find" type="search" autocomplete="off"><div id="groups"></div></div>
+</section>
+
+<style>
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.yn button{min-height:92px;border-radius:20px;font:800 21px/1.1 var(--head);display:grid;justify-items:center;align-content:center;gap:6px;color:#fff}.yn svg{width:38px;height:38px}.yn .y{background:#0b7a43}.yn .n{background:#b3261e}.yn .n svg{transform:rotate(180deg)}.yn .q{grid-column:1/-1;min-height:56px;background:var(--soft);color:var(--ink)}
+.dots{display:flex;gap:6px}.dots i{width:18px;height:18px;border-radius:50%;background:var(--line)}.dots i.y{background:#0b9a55}.dots i.n{background:#d1453b}
+.yn button.hot{outline:5px solid #ffd166;outline-offset:2px}.word{font-size:clamp(32px,9.5vw,50px);overflow-wrap:anywhere}.thanks{font-size:24px;color:var(--good)}.thumb{width:56px;height:48px;border-radius:14px;color:#fff;display:grid;place-items:center}.thumb svg{width:26px;height:26px}.thumb.y{background:#0b7a43}.thumb.n{background:#b3261e}.thumb.n svg{transform:rotate(180deg)}
+#teachStage{position:relative}#teachStage .stage{max-height:44vh}#teachStage.pip #camBox{position:absolute;right:10px;bottom:10px;width:31%;border:3px solid #fff;border-radius:16px;z-index:1}#teachStage.pip #camBox .state{display:none}#teachStage.pip>.stage:not(#camBox) canvas{left:-9%}#teachStage.low #camBox{max-height:20vh}
+#teachSide{display:grid;gap:12px;align-content:start}@media(min-width:860px){#teachStage .stage{max-height:70vh}#teachStage.low #camBox{max-height:40vh}}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cards button{border-radius:16px;border:2px solid var(--act);background:var(--bg);padding:0 0 8px;overflow:hidden;font:800 15px/1.15 var(--head);display:grid;gap:6px;align-content:start}.cards .stage{border-radius:0}@media(max-width:350px){.cards button{font-size:12.5px}}@media(max-height:620px){#teachStage .stage{max-height:36vh}.yn button{min-height:76px}}
+.three{display:flex;gap:12px}.three i{width:34px;height:34px;border-radius:50%;border:4px solid var(--act)}.three i.on{background:var(--act)}
+.menu{display:grid;gap:10px}.menu .line{text-align:start;min-height:56px;font-size:17px}
+.score{font:800 clamp(40px,13vw,72px)/1 var(--head)}.tests{display:grid;gap:6px;padding:0;margin:0;list-style:none}.tests li{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0}.tests b.y{color:var(--good)}.tests b.n{color:var(--bad)}
+</style>
+<section class="view" id="v-teach" hidden>
+  <div id="teachStage"></div>
+  <div id="teachSide" aria-live="polite"></div>
+</section>
+<section class="view" id="v-test" hidden>
+  <div id="testStage"></div>
+  <div style="display:grid;gap:14px" id="testSide"></div>
+</section>
+</main>
+
+<style>
+nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{display:grid;justify-items:center;gap:2px;padding:8px 2px 7px;font-weight:600;font-size:13px;color:var(--mute)}nav svg{width:26px;height:26px}nav button[aria-current=page]{color:var(--act);box-shadow:inset 0 3px var(--act)}
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);padding:20px;width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto}dialog::backdrop{background:#04222fb3}dialog section{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}dialog h3{font-size:17px}.seg{display:flex;gap:8px}.seg button[aria-pressed=true]{background:var(--act);color:var(--on);border-color:var(--act)}
+.draft{background:var(--soft);color:var(--mute);font-size:14px;text-align:center;padding:8px 16px}
+</style>
+<p class="draft" data-t="draft">Toleo la majaribio. Ishara bado zinasubiri kuthibitishwa na watu viziwi.</p>
+<nav id="tabs">
+  <button data-v="sign" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.500a1.500 1.500 0 0 1 3 0V11m0-4.500a1.500 1.500 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-1.700-3a1.500 1.500 0 0 1 2.600-1.500L8 15"/></svg><span data-t="tabSign">Ishara</span></button>
+  <button data-v="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-t="tabVoice">Sauti</span></button>
+  <button data-v="dict"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span data-t="tabDict">Kamusi</span></button>
+  <button data-v="teach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11.500V16c0 1.500 2.700 3 6 3s6-1.500 6-3v-4.500M22 9v6"/></svg><span data-t="tabTeach">Fundisha</span></button>
+  <button data-v="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.500l3 3 5-6"/></svg><span data-t="tabTest">Jaribio</span></button>
+</nav>
+
+<dialog id="set" aria-labelledby="setT">
+  <div class="row" style="justify-content:space-between"><h2 id="setT" data-t="settings">Mipangilio</h2><button class="line" id="setX" data-t="close">Funga</button></div>
+  <section><h3 data-t="voice">Sauti ya simu</h3><div class="seg"><button class="line" id="vF" data-t="female">Ya kike</button><button class="line" id="vM" data-t="male">Ya kiume</button><button class="line" id="vTry" data-t="listen">Sikiliza</button></div><p class="mute" id="vNote"></p></section>
+  <section><h3 data-t="camera">Kamera</h3><div class="seg"><button class="line" id="cF" data-t="front">Ya mbele</button><button class="line" id="cB" data-t="back">Ya nyuma</button></div></section>
+  <section><h3 data-t="eng">Programu ya kutambua mikono</h3><p id="engN" role="status" data-t="engTip">Pakua mara moja kwa Wi-Fi, karibu MB 30.</p><div class="row"><button class="line" id="engGo" data-t="engGo">Pakua na upime</button></div></section>
+  <section><h3 data-t="mine">Mifano yako</h3><p id="mineN"></p><div class="row"><button class="line" id="exOut" data-t="exOut">Hifadhi faili</button><button class="line" id="exIn" data-t="exIn">Pakia faili</button><button class="line" id="exDel" data-t="exDel">Futa mifano</button></div><input type="file" id="exFile" accept="application/json,text/plain,.json,.txt" hidden></section>
+  <section><h3 data-t="missT">Maneno yasiyo na ishara bado</h3><p id="missN" class="mute"></p></section>
+  <section style="border:0"><h3 data-t="privT">Faragha</h3><p data-t="priv">Picha za kamera hazitoki kwenye simu hii.</p></section>
+</dialog>
+
+<script>window.NENA_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/'</script>
+<script src="core.js"></script>
+<script src="avatar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
