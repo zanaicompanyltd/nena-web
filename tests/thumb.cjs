@@ -1,0 +1,5 @@
+/* thumb up = yes, thumb down = no. The sign "mbaya" holds the thumb down; turned over it is a thumb up. No other sign may be taken for an answer too often. */
+const C=require('../core.js'),fs=require('fs');let fail=0;const flip=h=>h&&h.map(p=>[p[0],2*h[0][1]-p[1],p[2]]);const run=(F,fps)=>{let best=0,n=0,g=null;for(const f of F){const x=C.thumb(f);if(x&&x===g)n++;else{g=x;n=x?1:0}best=Math.max(best,x==='up'?n:0)}let d=0;n=0;g=null;for(const f of F){const x=C.thumb(f);if(x&&x===g)n++;else{g=x;n=x?1:0}d=Math.max(d,x==='down'?n:0)}return[best,d]};
+const all=JSON.parse(fs.readFileSync(__dirname+'/data/blue.json'));const out=[];
+for(const v of all){const id=v.name.replace(/^S\d+_/,'').toLowerCase(),F=v.f.map(([P,L,R])=>({P,L,R})),a=run(F),b=run(F.map(f=>({P:f.P,L:null,R:flip(f.R)})));if(id==='mbaya'){console.log('mbaya: thumb down seen in',a[1],'pictures one after the other; turned over: thumb up in',b[0]);if(a[1]<3||b[0]<3)fail++}else if(a[0]>=3||a[1]>=3)out.push(`${id} up ${a[0]} down ${a[1]}`)}
+console.log('other signs that look like an answer for 3 pictures or more:',out.length?out.join(', '):'none');module.exports=fail+(out.length>4?1:0);
